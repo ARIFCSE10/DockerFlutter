@@ -8,6 +8,18 @@ on:
 jobs:
   build-push:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: standard
+            dockerfile: Dockerfile.custom
+            suffix: ""
+            platforms: linux/amd64
+          - name: web
+            dockerfile: Dockerfile.web
+            suffix: "-web"
+            platforms: linux/amd64,linux/arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -23,10 +35,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push ${{ matrix.name }} image
+        uses: docker/build-push-action@v6
         with:
           context: .
-          file: Dockerfile.custom
+          file: ${{ matrix.dockerfile }}
           push: true
+          platforms: ${{ matrix.platforms }}
           build-args: flutterVersion=${{ steps.version.outputs.flutter }}
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/flutter:${{ steps.version.outputs.flutter }}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/flutter:${{ steps.version.outputs.flutter }}${{ matrix.suffix }}
